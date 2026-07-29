@@ -1,0 +1,26 @@
+{
+  "name": "otlp-partial-success-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Executable Jsonnet lab for OTLP partial-success blind spots.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.mjs serve",
+    "simulate": "node src/server.mjs simulate",
+    "telemetry": "node src/server.mjs telemetry",
+    "check:model": "node src/server.mjs validate",
+    "test": "node --test",
+    "check": "npm run check:model && node --check src/server.mjs && node --check public/app.js && npm test"
+  },
+  "keywords": [
+    "opentelemetry",
+    "otlp",
+    "jsonnet",
+    "observability",
+    "partial-success"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="An interactive Jsonnet lab for OTLP partial-success blind spots."
+    >
+    <title>OTLP Partial Success Lab · telemetry.sh</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="https://telemetry.sh" aria-label="telemetry.sh">
+        <span class="wordmark-mark">t.</span>
+        <span>telemetry.sh</span>
+      </a>
+      <div class="header-meta">
+        <span class="pulse" aria-hidden="true"></span>
+        <span>live protocol lab</span>
+        <a
+          href="https://github.com/telemetry-sh/otlp-partial-success-lab"
+        >source ↗</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">OTLP response anatomy / 07:29:26</p>
+          <h1>
+            <span>200 OK</span>
+            <sup>*</sup>
+          </h1>
+          <p class="dek">
+            The transport succeeded. The telemetry did not.
+            <strong id="hero-rejected">24,000 spans</strong> vanished inside
+            a response body that a status-only monitor never opened.
+          </p>
+          <div class="hero-actions">
+            <a class="primary-action" href="#experiment">Inspect the response</a>
+            <a class="text-action" href="#telemetry">See the telemetry →</a>
+          </div>
+        </div>
+
+        <article class="response-card" aria-label="OTLP partial success response">
+          <div class="response-bar">
+            <span class="status-dot"></span>
+            <strong>HTTP/1.1 200 OK</strong>
+            <span>12 ms</span>
+          </div>
+          <pre aria-label="OTLP JSON response"><code>{
+  <span class="code-key">"partialSuccess"</span>: {
+    <span class="code-key">"rejectedSpans"</span>:
+      <mark id="response-rejected">800</mark>,
+    <span class="code-key">"errorMessage"</span>:
+      <span class="code-string">"unsupported schema…"</span>
+  }
+}</code></pre>
+          <div class="receipt-tear" aria-hidden="true"></div>
+          <p>
+            <span>transport verdict</span>
+            <strong>success</strong>
+          </p>
+          <p>
+            <span>payload verdict</span>
+            <strong class="danger">partial</strong>
+          </p>
+        </article>
+      </section>
+
+      <section class="numbers" aria-label="Default scenario summary">
+        <article>
+          <p>request success</p>
+          <strong>100%</strong>
+          <span>all batches returned 200</span>
+        </article>
+        <article class="split-number">
+          <p>actual delivery</p>
+          <strong id="actual-delivery">92%</strong>
+          <span id="delivery-caption">276,000 / 300,000 spans</span>
+        </article>
+        <article>
+          <p>silent gap</p>
+          <strong id="visibility-gap">8%</strong>
+          <span>no retry is permitted</span>
+        </article>
+      </section>
+
+      <section class="experiment" id="experiment">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Run the export window</p>
+            <h2>A green check is not an acknowledgement.</h2>
+          </div>
+          <p>
+            Adjust the load and receiver rejection policy. Both monitors see
+            identical HTTP status codes. Only one reads the protobuf or JSON
+            response.
+          </p>
+        </div>
+
+        <div class="experiment-grid">
+          <form class="controls" id="controls">
+            <label for="batches">
+              <span>
+                Export batches
+                <output id="batches-output">30</output>
+              </span>
+              <input
+                id="batches"
+                name="batches"
+                type="range"
+                min="1"
+                max="120"
+                value="30"
+              >
+            </label>
+
+            <label for="spans-per-batch">
+              <span>
+                Spans per batch
+                <output id="spans-output">10,000</output>
+              </span>
+              <input
+                id="spans-per-batch"
+                name="spansPerBatch"
+                type="range"
+                min="1000"
+                max="50000"
+                step="100"
+                value="10000"
+              >
+            </label>
+
+            <label for="rejection-rate">
+              <span>
+                Receiver rejection
+                <output id="rejection-output">8.0%</output>
+              </span>
+              <input
+                id="rejection-rate"
+                name="rejectionRateBasisPoints"
+                type="range"
+                min="25"
+                max="5000"
+                step="25"
+                value="800"
+              >
+            </label>
+
+            <div class="model-proof">
+              <span>computed by</span>
+              <strong>Jsonnet</strong>
+              <code id="runtime-version">loading runtime…</code>
+            </div>
+          </form>
+
+          <div class="flow-panel">
+            <div class="flow-topline">
+              <span>trace export window</span>
+              <span id="batch-count">30 × HTTP 200</span>
+            </div>
+
+            <div class="flow-rail" aria-label="Span export outcome">
+              <div class="flow-sent">
+                <span>sent</span>
+                <strong id="sent-spans">300,000</strong>
+              </div>
+              <div class="flow-arrow" aria-hidden="true">→</div>
+              <div class="flow-stack">
+                <div class="flow-accepted" id="accepted-bar">
+                  <span>accepted</span>
+                  <strong id="accepted-spans">276,000</strong>
+                </div>
+                <div class="flow-rejected" id="rejected-bar">
+                  <span>rejected</span>
+                  <strong id="rejected-spans">24,000</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="no-retry">
+              <span class="no-retry-icon">↻̸</span>
+              <p>
+                <strong>Do not retry.</strong>
+                A populated partial-success response is terminal for this
+                export operation.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="comparison">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">Same wire response</p>
+            <h2>Two monitoring realities</h2>
+          </div>
+        </div>
+
+        <div class="monitor-grid">
+          <article class="monitor-card broken">
+            <div class="monitor-title">
+              <span class="monitor-icon">×</span>
+              <div>
+                <p>Status-only</p>
+                <h3>Everything is green.</h3>
+              </div>
+            </div>
+            <dl>
+              <div>
+                <dt>HTTP success</dt>
+                <dd>100%</dd>
+              </div>
+              <div>
+                <dt>Observed rejection</dt>
+                <dd>0</dd>
+              </div>
+              <div>
+                <dt>Unaccounted spans</dt>
+                <dd id="broken-unaccounted">24,000</dd>
+              </div>
+            </dl>
+            <p class="verdict">green transport, invisible loss</p>
+          </article>
+
+          <article class="monitor-card aware">
+            <div class="monitor-title">
+              <span class="monitor-icon">✓</span>
+              <div>
+                <p>Partial-success-aware</p>
+                <h3>The body completes the story.</h3>
+              </div>
+            </div>
+            <dl>
+              <div>
+                <dt>HTTP success</dt>
+                <dd>100%</dd>
+              </div>
+              <div>
+                <dt>Observed rejection</dt>
+                <dd id="aware-rejected">24,000</dd>
+              </div>
+              <div>
+                <dt>Unaccounted spans</dt>
+                <dd>0</dd>
+              </div>
+            </dl>
+            <p class="verdict">successful request, partial delivery</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="telemetry" id="telemetry">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">What telemetry.sh reveals</p>
+            <h2>Query the response, not just the request.</h2>
+          </div>
+          <p>
+            The lab emits OTLP-shaped metrics, traces, and logs that preserve
+            both the successful transport and the rejected payload count.
+          </p>
+        </div>
+
+        <div class="query-grid">
+          <article>
+            <span>01 / requests</span>
+            <code>lab.otlp.export.request.count</code>
+            <p>Confirms that all exporter calls completed with HTTP 200.</p>
+          </article>
+          <article>
+            <span>02 / rejected</span>
+            <code>lab.otlp.span.rejected</code>
+            <p>Counts the spans the receiver explicitly did not accept.</p>
+          </article>
+          <article>
+            <span>03 / exporter</span>
+            <code>otel.sdk.exporter.span.exported{error.type="rejected"}</code>
+            <p>Separates successful and failed span export outcomes.</p>
+          </article>
+          <article>
+            <span>04 / trace event</span>
+            <code>event.name = "otlp.partial_success"</code>
+            <p>Opens the exact response evidence on the exporter span.</p>
+          </article>
+        </div>
+
+        <a
+          class="telemetry-link"
+          href="/api/telemetry"
+        >Open the generated OTLP payload <span>→</span></a>
+      </section>
+
+      <section class="lesson">
+        <p class="eyebrow">The lesson</p>
+        <blockquote>
+          “Success” is a transport state.<br>
+          Acceptance lives in the body.
+        </blockquote>
+        <p>
+          Instrument the exporter outcome by spans accepted and rejected,
+          retain the receiver’s reason, and alert on the delivery ratio—not
+          merely on HTTP status.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <a class="wordmark" href="https://telemetry.sh">
+        <span class="wordmark-mark">t.</span>
+        <span>telemetry.sh</span>
+      </a>
+      <p>an executable observability failure lab</p>
+      <p>Jsonnet · OTLP/HTTP · no infrastructure side effects</p>
+    </footer>
+  </body>
+</html>
